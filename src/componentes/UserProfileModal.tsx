@@ -63,6 +63,17 @@ export default function UserProfileModal({
     setState(user.state || "");
   }, [user]);
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   // Buscar pedidos do usuário ao abrir aba de pedidos
   useEffect(() => {
     if (activeTab === "orders") {
@@ -194,13 +205,13 @@ export default function UserProfileModal({
 
   return (
     <div className="profile-overlay" onClick={onClose}>
-      <div className="profile-card" onClick={(e) => e.stopPropagation()}>
+      <div className="profile-card" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(e) => e.stopPropagation()}>
         {/* Cabeçalho */}
         <div className="profile-header">
           <div className="profile-header__title">
             <div className="profile-avatar-icon">{getInitials(user.name)}</div>
             <div>
-              <h2>{user.name}</h2>
+              <h2 id="profile-title">{user.name}</h2>
               <p>{user.email}</p>
             </div>
           </div>
@@ -210,14 +221,22 @@ export default function UserProfileModal({
         </div>
 
         {/* Abas */}
-        <div className="profile-tabs">
+        <div className="profile-tabs" role="tablist" aria-label="Seções da conta">
           <button
+            id="profile-tab"
+            role="tab"
+            aria-selected={activeTab === "profile"}
+            aria-controls="profile-panel"
             className={`profile-tab-btn ${activeTab === "profile" ? "active" : ""}`}
             onClick={() => setActiveTab("profile")}
           >
             Dados & Endereço
           </button>
           <button
+            id="orders-tab"
+            role="tab"
+            aria-selected={activeTab === "orders"}
+            aria-controls="orders-panel"
             className={`profile-tab-btn ${activeTab === "orders" ? "active" : ""}`}
             onClick={() => setActiveTab("orders")}
           >
@@ -228,7 +247,7 @@ export default function UserProfileModal({
         {/* Conteúdo */}
         <div className="profile-body">
           {activeTab === "profile" ? (
-            <>
+            <div id="profile-panel" role="tabpanel" aria-labelledby="profile-tab">
               <div className="profile-info-grid">
                 <div className="info-item">
                   <label>Nome Completo</label>
@@ -245,7 +264,7 @@ export default function UserProfileModal({
               </div>
 
               <h3 className="address-section-title">Editar cadastro</h3>
-              <form onSubmit={handleSaveProfile} className="address-form">
+              <form id="profile-form" onSubmit={handleSaveProfile} className="address-form">
                 <div className="address-field col-3">
                   <label htmlFor="name">Nome completo</label>
                   <input
@@ -365,20 +384,16 @@ export default function UserProfileModal({
                 </div>
 
                 <div className="address-field col-6">
-                  <button type="submit" className="profile-submit-btn" disabled={savingProfile}>
-                    {savingProfile ? "Salvando..." : "Salvar alterações"}
-                  </button>
-
                   {profileMessage && (
-                    <p style={{ marginTop: "8px", fontSize: "13px", color: profileMessage.type === "success" ? "#16a34a" : "#dc2626" }}>
+                    <p className={`profile-message profile-message--${profileMessage.type}`}>
                       {profileMessage.text}
                     </p>
                   )}
                 </div>
               </form>
-            </>
+            </div>
           ) : (
-            <div className="orders-list">
+            <div id="orders-panel" role="tabpanel" aria-labelledby="orders-tab" className="orders-list">
               {loadingOrders ? (
                 <p>Carregando histórico de pedidos...</p>
               ) : orders.length === 0 ? (
@@ -423,8 +438,13 @@ export default function UserProfileModal({
         {/* Rodapé com Logout */}
         <div className="logout-btn-wrapper">
           <button className="logout-btn" onClick={onLogout}>
-            Sair da Conta
+            Sair da conta
           </button>
+          {activeTab === "profile" && (
+            <button type="submit" form="profile-form" className="profile-submit-btn" disabled={savingProfile}>
+              {savingProfile ? "Salvando..." : "Salvar alterações"}
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import { User } from "../types";
-import defaultLogo from "../assets/logo-af.png";
 import "./pedido.css";
 
 interface BagType {
@@ -195,7 +194,7 @@ interface PedidoProps {
   logoSrc?: string;
 }
 
-export default function Pedido({ onClose, logoSrc = defaultLogo }: PedidoProps) {
+export default function Pedido({ onClose }: PedidoProps) {
   const [bagType, setBagType] = useState<string>("sacola-de-papel");
   const [selectedBagColors, setSelectedBagColors] = useState<string[]>(["Branco"]);
   const [selectedLogoColors, setSelectedLogoColors] = useState<string[]>(["Preto"]);
@@ -206,6 +205,7 @@ export default function Pedido({ onClose, logoSrc = defaultLogo }: PedidoProps) 
   const [logoFront, setLogoFront] = useState<boolean>(true);
   const [logoBack, setLogoBack] = useState<boolean>(false);
   const [submitted, setSubmitted] = useState<boolean>(false);
+  const [showAllBagColors, setShowAllBagColors] = useState<boolean>(false);
 
   const selectedBag = useMemo(
     () => bagTypes.find((item) => item.value === bagType),
@@ -288,8 +288,7 @@ export default function Pedido({ onClose, logoSrc = defaultLogo }: PedidoProps) 
     size,
   ]);
 
-  const handleBagTypeChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const nextBagType = event.target.value;
+  const updateBagType = (nextBagType: string) => {
     const nextQuantityRule = quantityRules[nextBagType] || quantityRules["sacola-de-papel"];
     const nextSizeOptions = sizeOptionsByBagType[nextBagType] || sizeOptionsByBagType["sacola-de-papel"];
 
@@ -343,29 +342,28 @@ export default function Pedido({ onClose, logoSrc = defaultLogo }: PedidoProps) 
             </button>
           )}
 
-          <div className="pedido-form-top">
-            <img className="pedido-logo" src={logoSrc || defaultLogo} alt="Logo AF Sacolas" />
-            <div className="pedido-form-top__copy">
-              <h1>Configure a sacola antes de enviar para produção.</h1>
-            </div>
-          </div>
-
-          <div className="pedido-form-header">
+          <div className="pedido-page-heading">
             <span className="pedido-badge">Novo pedido</span>
-            <h2>Detalhes da sacola</h2>
-            <p>Preencha os campos abaixo.</p>
+            <h1>Configure sua sacola</h1>
+            <p>Escolha as opções e acompanhe o orçamento ao lado antes de enviar para produção.</p>
           </div>
 
           <form className="pedido-form" onSubmit={handleSubmit}>
             <div className="pedido-field-group">
               <label htmlFor="bagType">Tipo de sacola</label>
-              <select id="bagType" value={bagType} onChange={handleBagTypeChange}>
+              <div className="bag-type-options" role="group" aria-label="Tipo de sacola">
                 {bagTypes.map((item) => (
-                  <option key={item.value} value={item.value}>
+                  <button
+                    key={item.value}
+                    type="button"
+                    className={`bag-type-option ${bagType === item.value ? "is-selected" : ""}`}
+                    onClick={() => updateBagType(item.value)}
+                    aria-pressed={bagType === item.value}
+                  >
                     {item.label}
-                  </option>
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
 
             <div className="pedido-section-card pedido-section-card--wide">
@@ -379,7 +377,7 @@ export default function Pedido({ onClose, logoSrc = defaultLogo }: PedidoProps) 
               </div>
 
               <div className="logo-colors-grid" role="group" aria-label="Cores da sacola">
-                {bagColors.map((color) => {
+                {bagColors.slice(0, showAllBagColors ? bagColors.length : 8).map((color) => {
                   const isSelected = selectedBagColors.includes(color.value);
 
                   return (
@@ -400,6 +398,16 @@ export default function Pedido({ onClose, logoSrc = defaultLogo }: PedidoProps) 
                   );
                 })}
               </div>
+
+              {!showAllBagColors && (
+                <button
+                  type="button"
+                  className="show-all-colors"
+                  onClick={() => setShowAllBagColors(true)}
+                >
+                  Ver todas as 16 cores
+                </button>
+              )}
 
               <div className="logo-color-chip-list" aria-label="Cores da sacola selecionadas">
                 {selectedBagColors.map((color) => (

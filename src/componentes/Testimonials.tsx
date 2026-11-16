@@ -182,7 +182,7 @@ export default function Testimonials({ currentUser, onRequestLogin }: Testimonia
 
           <div className="testimonials-grid">
             {feedbacks.length === 0 && (
-              <article className="testimonial testimonial--premium">
+              <article className="testimonial testimonial--premium testimonial--empty">
                 <p className="testimonial-message">
                   Ainda não há feedbacks publicados. Clientes cadastrados podem enviar avaliações reais.
                 </p>

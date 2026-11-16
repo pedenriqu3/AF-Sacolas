@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import "../login.css";
 import defaultLogo from "../assets/logo-af.png";
 
@@ -15,6 +15,17 @@ export default function Login({ onClose, onRegister, onForgotPassword, onLogin, 
   const [password, setPassword] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose?.();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -37,13 +48,14 @@ export default function Login({ onClose, onRegister, onForgotPassword, onLogin, 
   };
 
   return (
-    <div className="login-page">
-      <div className="login-container">
+    <div className="login-page" role="presentation">
+      <div className="login-container" role="dialog" aria-modal="true" aria-labelledby="login-title">
         {/* LADO ESQUERDO */}
         <div className="login-left">
           <div className="login-brand">
             <img className="login-logo" src={logoSrc || defaultLogo} alt="Logo AF Sacolas" />
             <h1>AF Sacolas</h1>
+            <p>Sacolas personalizadas, do pedido à entrega.</p>
           </div>
 
           <div className="line"></div>
@@ -54,26 +66,21 @@ export default function Login({ onClose, onRegister, onForgotPassword, onLogin, 
           {onClose && (
             <button
               onClick={onClose}
-              style={{
-                alignSelf: "flex-end",
-                background: "none",
-                border: "none",
-                fontSize: "24px",
-                cursor: "pointer",
-                color: "#0c0069",
-              }}
+              className="login-close"
+              aria-label="Fechar login"
             >
               ✕
             </button>
           )}
 
-          <h2>Bem-vindo!</h2>
+          <h2 id="login-title">Bem-vindo!</h2>
 
           <span>Acesse sua conta.</span>
 
           <form onSubmit={handleSubmit}>
-            <label>E-MAIL</label>
+            <label htmlFor="login-email">E-MAIL</label>
             <input
+              id="login-email"
               type="email"
               placeholder="nome@exemplo.com"
               value={email}
@@ -82,13 +89,14 @@ export default function Login({ onClose, onRegister, onForgotPassword, onLogin, 
             />
 
             <div className="password-header">
-              <label>SENHA</label>
+              <label htmlFor="login-password">SENHA</label>
               <button type="button" className="forgot-link" onClick={onForgotPassword}>
                 Esqueceu sua senha?
               </button>
             </div>
 
             <input
+              id="login-password"
               type="password"
               placeholder="••••••••"
               value={password}
@@ -97,8 +105,8 @@ export default function Login({ onClose, onRegister, onForgotPassword, onLogin, 
             />
 
             <div className="remember">
-              <input type="checkbox" />
-              <span>Lembrar de mim</span>
+              <input id="remember-me" type="checkbox" />
+              <label htmlFor="remember-me">Lembrar de mim</label>
             </div>
 
             <button className="login-btn" type="submit" disabled={loading}>
@@ -119,7 +127,7 @@ export default function Login({ onClose, onRegister, onForgotPassword, onLogin, 
           </form>
 
           <p className="copyright">
-            © 2023 AF Sacolas.
+            © {new Date().getFullYear()} AF Sacolas.
           </p>
         </div>
       </div>

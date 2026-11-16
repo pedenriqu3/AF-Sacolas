@@ -1,10 +1,7 @@
 .pedido-page {
   min-height: 100vh;
   padding: 24px;
-  background:
-    radial-gradient(circle at top left, rgba(24, 0, 168, 0.16), transparent 34%),
-    radial-gradient(circle at bottom right, rgba(255, 0, 204, 0.1), transparent 28%),
-    linear-gradient(180deg, #eef3ff 0%, #f8fbff 100%);
+  background: var(--color-background);
 }
 
 .pedido-shell {
@@ -17,9 +14,9 @@
 
 .pedido-form-panel {
   border-radius: 28px;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+  box-shadow: var(--shadow-card);
   position: relative;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--color-surface);
   backdrop-filter: blur(16px);
   padding: 28px;
 }
@@ -69,7 +66,7 @@
   font-size: clamp(34px, 4vw, 52px);
   line-height: 1.02;
   margin: 0;
-  color: #0c0069;
+  color: var(--color-text);
   max-width: 13ch;
 }
 
@@ -130,14 +127,14 @@
 .pedido-form-header h2 {
   margin: 14px 0 10px;
   font-size: clamp(28px, 3vw, 40px);
-  color: #0c0069;
+  color: var(--color-text);
 }
 
 .pedido-form-header p,
 .field-note,
 .pedido-section-heading p {
   margin: 0;
-  color: #64748b;
+  color: var(--color-text-secondary);
   line-height: 1.6;
 }
 
@@ -157,19 +154,19 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #475569;
+  color: var(--color-label);
 }
 
 .pedido-form input,
 .pedido-form select,
 .pedido-form textarea {
   width: 100%;
-  border: 1px solid rgba(15, 23, 42, 0.1);
+  border: 1px solid var(--color-border);
   border-radius: 16px;
-  background: #fff;
+  background: var(--color-surface);
   padding: 14px 16px;
   font: inherit;
-  color: #0f172a;
+  color: var(--color-text);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
@@ -190,8 +187,8 @@
 .pedido-section-card {
   border-radius: 22px;
   padding: 20px;
-  background: linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(241, 245, 249, 0.9));
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
 }
 
 .pedido-section-card--wide {
@@ -205,7 +202,7 @@
 .pedido-section-heading h3 {
   margin: 0 0 6px;
   font-size: 18px;
-  color: #0c0069;
+  color: var(--color-text);
 }
 
 .logo-colors-grid {
@@ -462,5 +459,272 @@
   .pedido-secondary,
   .pedido-primary {
     width: 100%;
+  }
+}
+
+/* Order screen */
+.pedido-page {
+  padding: 32px 20px 72px;
+}
+
+.pedido-shell {
+  width: min(1200px, 100%);
+}
+
+.pedido-form-panel {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.pedido-close {
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.pedido-page-heading {
+  max-width: 620px;
+  margin-bottom: 28px;
+  padding-right: 56px;
+}
+
+.pedido-page-heading h1 {
+  margin: 14px 0 8px;
+  color: var(--color-text);
+  font-size: clamp(32px, 5vw, 46px);
+  line-height: 1.05;
+}
+
+.pedido-page-heading p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.pedido-form {
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+  gap: 14px 20px;
+}
+
+.pedido-form > .pedido-section-card,
+.pedido-form > .pedido-grid,
+.pedido-form > .pedido-field-group,
+.pedido-form > .pedido-budget {
+  grid-column: 1;
+}
+
+.pedido-form > .pedido-summary {
+  grid-column: 2;
+  grid-row: 1 / span 6;
+  position: sticky;
+  top: 88px;
+  align-self: start;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-summary);
+  color: var(--color-primary-contrast);
+}
+
+.pedido-form > .pedido-actions {
+  grid-column: 2;
+  grid-row: 7;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  margin-top: -2px;
+}
+
+.pedido-section-card {
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.pedido-fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+
+.pedido-fieldset legend {
+  margin-bottom: 10px;
+  color: var(--color-label);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bag-type-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bag-type-option {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.bag-type-option.is-selected {
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+
+.field-note {
+  margin: 12px 0 0;
+  font-size: 12px;
+}
+
+.logo-colors-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.logo-color-option {
+  min-height: 54px;
+  grid-template-columns: 20px 1fr;
+  gap: 8px;
+  justify-items: start;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.logo-color-option.is-selected {
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary-tint);
+  box-shadow: none;
+}
+
+.logo-color-swatch {
+  width: 18px;
+  height: 18px;
+}
+
+.logo-color-label {
+  color: var(--color-text);
+  font-size: 12px;
+  text-align: left;
+}
+
+.show-all-colors {
+  min-height: auto;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+.pedido-summary .pedido-section-heading h3,
+.pedido-summary .pedido-section-heading p,
+.pedido-summary__grid strong {
+  color: var(--color-primary-contrast);
+}
+
+.pedido-summary__grid {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.pedido-summary__grid div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-primary-contrast) 14%, transparent);
+  border-radius: 0;
+  background: transparent;
+}
+
+.pedido-summary__grid span {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.pedido-summary__grid strong {
+  font-size: 12px;
+  text-align: right;
+}
+
+.pedido-budget {
+  background: var(--color-surface-elevated);
+}
+
+.pedido-budget-table {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pedido-budget-total {
+  grid-column: 1 / -1;
+}
+
+.pedido-budget-table .pedido-budget-total strong {
+  font-size: 40px;
+}
+
+.pedido-secondary,
+.pedido-primary {
+  min-height: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.pedido-secondary {
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.pedido-primary {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .pedido-form {
+    grid-template-columns: 1fr;
+  }
+
+  .pedido-form > .pedido-summary,
+  .pedido-form > .pedido-actions {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .pedido-form > .pedido-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .pedido-page {
+    padding: 24px 16px 48px;
+  }
+
+  .bag-type-options,
+  .logo-colors-grid,
+  .pedido-budget-table {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pedido-grid {
+    grid-template-columns: 1fr;
   }
 }

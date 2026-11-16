@@ -66,6 +66,11 @@ export default function App() {
   };
 
   const openOrderScreen = () => {
+    if (!currentUser) {
+      openLoginScreen();
+      return;
+    }
+
     setActiveNavId("pedido");
     closeTransientScreens();
     setIsOrderActive(true);

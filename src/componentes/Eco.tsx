@@ -1,3 +1,5 @@
+import fotoProducao from "../assets/mayConcept.jpeg";
+
 export default function Eco() {
   return (
     <section className="container eco" id="sobre">
@@ -16,9 +18,9 @@ export default function Eco() {
 
       <div className="eco-image card">
         <img
-          src="https://images.unsplash.com/photo-1492724441997-5dc865305da7"
+          src={fotoProducao}
           width="300"
-          alt="Sacolas Ecológicas"
+          alt="Sacolas personalizadas produzidas para uma marca"
         />
       </div>
     </section>
