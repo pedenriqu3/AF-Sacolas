@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import "../login.css";
 import defaultLogo from "../assets/logo-af.png";
-
-const API_AUTH = "http://localhost:3001/api/auth";
+import { apiRequest } from "../services/api";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -17,17 +16,15 @@ export default function ForgotPassword() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${API_AUTH}/forgot-password`, {
+      const response = await apiRequest<{ message?: string }>("/auth/forgot-password", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      const data = await res.json();
 
-      if (res.ok && data.ok) {
-        setMessage(data.message || "Enviamos um link para o seu e-mail.");
+      if (response.ok) {
+        setMessage(response.data?.message || "Enviamos um link para o seu e-mail.");
       } else {
-        setError(data.error || "Não foi possível solicitar a redefinição.");
+        setError(response.error || "Não foi possível solicitar a redefinição.");
       }
     } catch {
       setError("Erro ao se comunicar com o servidor.");

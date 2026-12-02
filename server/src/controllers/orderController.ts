@@ -1,91 +1,102 @@
-import type { Request, Response } from "express";
-import jwt from "jsonwebtoken";
+import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { prisma } from "../db.js";
-
-const JWT_SECRET = process.env.JWT_SECRET || "af_sacolas_secret_key_2026";
+import {
+  createOrderForUser,
+  deleteOrderForAuth,
+  getOrderByIdForAuth,
+  listOrdersForAuth,
+  ORDER_STATUSES,
+  updateOrderStatusById,
+} from "../services/orderService.js";
+import { parseIdParam } from "../utils/parseId.js";
 
 const createOrderSchema = z.object({
-  bagType: z.string(),
+  bagType: z.string().min(1, "Informe o tipo de sacola"),
   bagColors: z.union([z.string(), z.array(z.string())]),
   logoColors: z.union([z.string(), z.array(z.string())]),
-  handleType: z.string(),
-  handleColor: z.string(),
-  size: z.string(),
-  quantity: z.number().positive(),
+  handleType: z.string().min(1, "Informe o tipo de alça"),
+  handleColor: z.string().min(1, "Informe a cor da alça"),
+  size: z.string().min(1, "Informe o tamanho"),
+  quantity: z.number().int().positive("Quantidade deve ser positiva"),
   logoFront: z.boolean().optional(),
   logoBack: z.boolean().optional(),
-  totalAmount: z.number().nonnegative(),
+  totalAmount: z.number().nonnegative().optional(),
   shippingAddr: z.string().optional(),
 });
 
-export async function createOrder(req: Request, res: Response): Promise<void> {
+const updateStatusSchema = z.object({
+  status: z.enum(ORDER_STATUSES, {
+    errorMap: () => ({ message: "Status de pedido inválido." }),
+  }),
+});
+
+export async function createOrder(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      res.status(401).json({ ok: false, error: "Faça login para realizar o pedido." });
-      return;
-    }
-
-    const token = authHeader.split(" ")[1];
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
-
-    const parseResult = createOrderSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      const firstErr = parseResult.error.errors[0]?.message || "Dados de pedido inválidos.";
-      res.status(400).json({ ok: false, error: firstErr });
-      return;
-    }
-
-    const data = parseResult.data;
-
-    const bagColorsStr = Array.isArray(data.bagColors) ? data.bagColors.join(", ") : data.bagColors;
-    const logoColorsStr = Array.isArray(data.logoColors) ? data.logoColors.join(", ") : data.logoColors;
-
-    const order = await prisma.order.create({
-      data: {
-        userId: decoded.userId,
-        bagType: data.bagType,
-        bagColors: bagColorsStr,
-        logoColors: logoColorsStr,
-        handleType: data.handleType,
-        handleColor: data.handleColor,
-        size: data.size,
-        quantity: data.quantity,
-        logoFront: data.logoFront ?? true,
-        logoBack: data.logoBack ?? false,
-        totalAmount: data.totalAmount,
-        shippingAddr: data.shippingAddr || null,
-        status: "Pendente",
-      },
-    });
-
+    const data = createOrderSchema.parse(req.body);
+    const order = await createOrderForUser(req.auth!.userId, data);
     res.status(201).json({ ok: true, order });
   } catch (err) {
-    console.error("Erro ao criar pedido:", err);
-    res.status(500).json({ ok: false, error: "Erro ao registrar o pedido no servidor." });
+    next(err);
   }
 }
 
-export async function getUserOrders(req: Request, res: Response): Promise<void> {
+export async function getUserOrders(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      res.status(401).json({ ok: false, error: "Não autorizado" });
-      return;
-    }
-
-    const token = authHeader.split(" ")[1];
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
-
-    const orders = await prisma.order.findMany({
-      where: { userId: decoded.userId },
-      orderBy: { createdAt: "desc" },
-    });
-
+    const statusFilter = typeof req.query.status === "string" ? req.query.status : undefined;
+    const orders = await listOrdersForAuth(req.auth!, statusFilter);
     res.json({ ok: true, orders });
   } catch (err) {
-    console.error("Erro ao buscar histórico de pedidos:", err);
-    res.status(500).json({ ok: false, error: "Erro ao buscar histórico de pedidos." });
+    next(err);
+  }
+}
+
+export async function getOrderById(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const orderId = parseIdParam(req.params.id, "pedido");
+    const order = await getOrderByIdForAuth(orderId, req.auth!);
+    res.json({ ok: true, order });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateOrderStatus(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const orderId = parseIdParam(req.params.id, "pedido");
+    const { status } = updateStatusSchema.parse(req.body);
+    const order = await updateOrderStatusById(orderId, status);
+    res.json({ ok: true, order });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteOrder(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const orderId = parseIdParam(req.params.id, "pedido");
+    await deleteOrderForAuth(orderId, req.auth!);
+    res.json({ ok: true, message: "Pedido removido com sucesso." });
+  } catch (err) {
+    next(err);
   }
 }

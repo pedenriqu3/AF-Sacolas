@@ -383,6 +383,16 @@
   line-height: 1.6;
 }
 
+.pedido-error {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(220, 38, 38, 0.1);
+  color: #b91c1c;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
 .pedido-actions {
   display: flex;
   justify-content: flex-end;

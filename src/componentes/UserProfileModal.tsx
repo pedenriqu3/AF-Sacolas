@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { User } from "../types";
+import { apiRequest } from "../services/api";
 import "./userProfile.css";
 
 interface OrderItem {
@@ -51,19 +52,6 @@ export default function UserProfileModal({
   const [loadingOrders, setLoadingOrders] = useState(false);
 
   useEffect(() => {
-    setName(user.name);
-    setEmail(user.email);
-    setPhone(user.phone || "");
-    setZipCode(user.zipCode || "");
-    setStreet(user.street || "");
-    setNumber(user.number || "");
-    setComplement(user.complement || "");
-    setNeighborhood(user.neighborhood || "");
-    setCity(user.city || "");
-    setState(user.state || "");
-  }, [user]);
-
-  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
@@ -74,30 +62,31 @@ export default function UserProfileModal({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  // Buscar pedidos do usuário ao abrir aba de pedidos
-  useEffect(() => {
-    if (activeTab === "orders") {
-      fetchOrders();
-    }
-  }, [activeTab]);
-
   const fetchOrders = async () => {
     setLoadingOrders(true);
     try {
-      const token = localStorage.getItem("af_token");
-      const res = await fetch("http://localhost:3001/api/orders", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        setOrders(data.orders || []);
+      const response = await apiRequest<{ orders: OrderItem[] }>("/orders", { auth: true });
+      if (response.ok && response.data) {
+        setOrders(response.data.orders || []);
       }
     } catch {
       // Ignorar caso esteja offline
     } finally {
       setLoadingOrders(false);
+    }
+  };
+
+  const handleCancelOrder = async (orderId: number) => {
+    try {
+      const response = await apiRequest(`/orders/${orderId}`, {
+        method: "DELETE",
+        auth: true,
+      });
+      if (response.ok) {
+        setOrders((prev) => prev.filter((item) => item.id !== orderId));
+      }
+    } catch {
+      // Ignorar falha de rede
     }
   };
 
@@ -125,15 +114,10 @@ export default function UserProfileModal({
     setSavingProfile(true);
     setProfileMessage(null);
 
-    const token = localStorage.getItem("af_token");
-
     try {
-      const res = await fetch("http://localhost:3001/api/user/profile", {
+      const response = await apiRequest<{ user: User }>("/user/profile", {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        auth: true,
         body: JSON.stringify({
           name,
           email,
@@ -148,13 +132,11 @@ export default function UserProfileModal({
         }),
       });
 
-      const data = await res.json();
-
-      if (res.ok && data.ok) {
-        onUpdateUser(data.user);
+      if (response.ok && response.data?.user) {
+        onUpdateUser(response.data.user);
         setProfileMessage({ type: "success", text: "Dados atualizados com sucesso!" });
       } else {
-        setProfileMessage({ type: "error", text: data.error || "Erro ao salvar seus dados." });
+        setProfileMessage({ type: "error", text: response.error || "Erro ao salvar seus dados." });
       }
     } catch {
       // Fallback se estiver offline
@@ -238,7 +220,10 @@ export default function UserProfileModal({
             aria-selected={activeTab === "orders"}
             aria-controls="orders-panel"
             className={`profile-tab-btn ${activeTab === "orders" ? "active" : ""}`}
-            onClick={() => setActiveTab("orders")}
+            onClick={() => {
+              setActiveTab("orders");
+              void fetchOrders();
+            }}
           >
             Meus Pedidos
           </button>
@@ -426,7 +411,19 @@ export default function UserProfileModal({
 
                     <div className="order-total-row">
                       <span>Valor Total:</span>
-                      <span className="order-total-price">{formatCurrency(item.totalAmount)}</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                        {item.status === "Pendente" && (
+                          <button
+                            type="button"
+                            className="logout-btn"
+                            style={{ padding: "4px 10px", fontSize: "12px" }}
+                            onClick={() => handleCancelOrder(item.id)}
+                          >
+                            Cancelar
+                          </button>
+                        )}
+                        <span className="order-total-price">{formatCurrency(item.totalAmount)}</span>
+                      </div>
                     </div>
                   </article>
                 ))

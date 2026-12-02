@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { User } from "../types";
+import { apiRequest } from "../services/api";
 import "./pedido.css";
 
 interface BagType {
@@ -194,7 +195,26 @@ interface PedidoProps {
   logoSrc?: string;
 }
 
-export default function Pedido({ onClose }: PedidoProps) {
+function formatShippingAddress(user?: User | null): string | undefined {
+  if (!user || !user.street) {
+    return undefined;
+  }
+
+  const line1 = [user.street, user.number ? `nº ${user.number}` : null, user.complement]
+    .filter(Boolean)
+    .join(", ");
+  const line2 = [
+    user.neighborhood,
+    user.city && user.state ? `${user.city}/${user.state}` : user.city || user.state,
+  ]
+    .filter(Boolean)
+    .join(" - ");
+  const cep = user.zipCode ? `CEP ${user.zipCode}` : null;
+
+  return [line1, line2, cep].filter(Boolean).join(" | ") || undefined;
+}
+
+export default function Pedido({ onClose, currentUser }: PedidoProps) {
   const [bagType, setBagType] = useState<string>("sacola-de-papel");
   const [selectedBagColors, setSelectedBagColors] = useState<string[]>(["Branco"]);
   const [selectedLogoColors, setSelectedLogoColors] = useState<string[]>(["Preto"]);
@@ -205,6 +225,9 @@ export default function Pedido({ onClose }: PedidoProps) {
   const [logoFront, setLogoFront] = useState<boolean>(true);
   const [logoBack, setLogoBack] = useState<boolean>(false);
   const [submitted, setSubmitted] = useState<boolean>(false);
+  const [createdOrderId, setCreatedOrderId] = useState<number | null>(null);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [submitError, setSubmitError] = useState<string>("");
   const [showAllBagColors, setShowAllBagColors] = useState<boolean>(false);
 
   const selectedBag = useMemo(
@@ -327,9 +350,50 @@ export default function Pedido({ onClose }: PedidoProps) {
     });
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSubmitted(true);
+    setSubmitError("");
+    setSubmitted(false);
+    setCreatedOrderId(null);
+
+    const minQty = quantityRule.min ?? quantityRule.start ?? 50;
+    if (numericQuantity < minQty) {
+      setSubmitError(`A quantidade mínima para este modelo é ${minQty} unidades.`);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const response = await apiRequest<{ order?: { id: number } }>("/orders", {
+        method: "POST",
+        auth: true,
+        body: JSON.stringify({
+          bagType,
+          bagColors: selectedBagColors,
+          logoColors: selectedLogoColors,
+          handleType: showHandleOptions ? handleType : "Sem alça",
+          handleColor: showHandleOptions ? handleColor : "N/A",
+          size,
+          quantity: numericQuantity,
+          logoFront,
+          logoBack,
+          totalAmount: budget.finalTotal,
+          shippingAddr: formatShippingAddress(currentUser),
+        }),
+      });
+
+      if (!response.ok || !response.data?.order) {
+        setSubmitError(response.error || "Não foi possível salvar seu pedido.");
+        return;
+      }
+
+      setCreatedOrderId(response.data.order.id);
+      setSubmitted(true);
+    } catch {
+      setSubmitError("Erro ao se comunicar com o servidor. Verifique se a API está rodando.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -648,9 +712,17 @@ export default function Pedido({ onClose }: PedidoProps) {
                 )}
               </div>
 
+              {submitError && (
+                <div className="pedido-error" role="alert">
+                  {submitError}
+                </div>
+              )}
+
               {submitted && (
                 <div className="pedido-success" role="status">
-                  Pedido preparado com sucesso. Agora você pode integrar esse formulário ao orçamento ou envio.
+                  {createdOrderId
+                    ? `Pedido #${createdOrderId} salvo com sucesso! Você pode acompanhá-lo na aba Meus Pedidos do seu perfil.`
+                    : "Pedido salvo com sucesso!"}
                 </div>
               )}
             </div>
@@ -659,8 +731,8 @@ export default function Pedido({ onClose }: PedidoProps) {
               <button className="pedido-secondary" type="button" onClick={onClose}>
                 Voltar
               </button>
-              <button className="pedido-primary" type="submit">
-                Salvar pedido
+              <button className="pedido-primary" type="submit" disabled={saving}>
+                {saving ? "Salvando..." : "Salvar pedido"}
               </button>
             </div>
           </form>

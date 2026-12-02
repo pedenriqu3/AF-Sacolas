@@ -2,8 +2,7 @@ import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import "../login.css";
 import defaultLogo from "../assets/logo-af.png";
-
-const API_AUTH = "http://localhost:3001/api/auth";
+import { apiRequest } from "../services/api";
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -33,17 +32,15 @@ export default function ResetPassword() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${API_AUTH}/reset-password`, {
+      const response = await apiRequest<{ message?: string }>("/auth/reset-password", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password }),
       });
-      const data = await res.json();
 
-      if (res.ok && data.ok) {
-        setMessage(data.message || "Senha redefinida com sucesso.");
+      if (response.ok) {
+        setMessage(response.data?.message || "Senha redefinida com sucesso.");
       } else {
-        setError(data.error || "Não foi possível redefinir sua senha.");
+        setError(response.error || "Não foi possível redefinir sua senha.");
       }
     } catch {
       setError("Erro ao se comunicar com o servidor.");

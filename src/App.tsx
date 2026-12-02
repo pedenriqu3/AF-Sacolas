@@ -10,6 +10,7 @@ import Login from "./login/Login";
 import Registro from "./login/Registro";
 import Pedido from "./pedido/Pedido";
 import { User } from "./types";
+import { apiRequest } from "./services/api";
 
 const USERS_STORAGE_KEY = "af_users";
 const CURRENT_USER_STORAGE_KEY = "af_current_user";
@@ -107,12 +108,10 @@ export default function App() {
     setActiveNavId("inicio");
   };
 
-  const API_AUTH = "http://localhost:3001/api/auth";
-
   const loginWithLocalStorage = (email: string, password?: string) => {
     const normalizedEmail = email.trim().toLowerCase();
     const foundUser = users.find(
-      (u) => u.email.trim().toLowerCase() === normalizedEmail && (u as any).password === password
+      (u) => u.email.trim().toLowerCase() === normalizedEmail && (u as { password?: string }).password === password
     );
 
     if (!foundUser) {
@@ -128,14 +127,12 @@ export default function App() {
   const handleLogin = async ({ email, password }: { email: string; password?: string }) => {
     const normalizedEmail = email.trim().toLowerCase();
     try {
-      const res = await fetch(`${API_AUTH}/login`, {
+      const response = await apiRequest<{ user: User; token: string }>("/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: normalizedEmail, password }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) {
-        saveCurrentUser(data.user, data.token);
+      if (response.ok && response.data) {
+        saveCurrentUser(response.data.user, response.data.token);
         closeTransientScreens();
         setActiveNavId("inicio");
         return { ok: true };
@@ -146,7 +143,7 @@ export default function App() {
         return localResult;
       }
 
-      return { ok: false, error: data.error || localResult.error || "E-mail ou senha inválidos." };
+      return { ok: false, error: response.error || localResult.error || "E-mail ou senha inválidos." };
     } catch {
       return loginWithLocalStorage(normalizedEmail, password);
     }
@@ -155,26 +152,24 @@ export default function App() {
   const handleRegister = async ({ name, email, phone, password }: { name: string; email: string; password?: string; phone?: string }) => {
     const normalizedEmail = email.trim().toLowerCase();
     try {
-      const res = await fetch(`${API_AUTH}/register`, {
+      const response = await apiRequest<{ user: User; token: string }>("/auth/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email: normalizedEmail, phone, password }),
       });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        const cachedUser = { id: data.user?.id ?? Date.now(), name: name.trim(), email: normalizedEmail, password };
+      if (response.ok && response.data) {
+        const cachedUser = { id: response.data.user?.id ?? Date.now(), name: name.trim(), email: normalizedEmail, password };
         saveUsers([...users, cachedUser as User]);
-        saveCurrentUser(data.user, data.token);
+        saveCurrentUser(response.data.user, response.data.token);
         closeTransientScreens();
         setActiveNavId("inicio");
         return { ok: true };
       }
-      return { ok: false, error: data.error || "Erro ao criar conta." };
+      return { ok: false, error: response.error || "Erro ao criar conta." };
     } catch {
       // fallback local register
       const hasUser = users.some((u) => u.email.toLowerCase() === normalizedEmail);
       if (hasUser) return { ok: false, error: "Já existe uma conta cadastrada com este e-mail." };
-      const nextUser: any = { id: Date.now(), name: name.trim(), email: normalizedEmail, password };
+      const nextUser: User = { id: Date.now(), name: name.trim(), email: normalizedEmail, password };
       const nextUsers = [...users, nextUser];
       saveUsers(nextUsers);
       saveCurrentUser({ name: nextUser.name, email: nextUser.email });
@@ -207,7 +202,7 @@ export default function App() {
       />
 
       {isOrderActive ? (
-        <Pedido onClose={closeOrderScreen} />
+        <Pedido onClose={closeOrderScreen} currentUser={currentUser} />
       ) : isRegisterActive ? (
         <Registro onClose={closeRegisterScreen} onLogin={openLoginScreen} onRegisterSubmit={handleRegister} />
       ) : isLoginActive ? (
