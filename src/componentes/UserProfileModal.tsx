@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { User } from "../types";
+import { apiRequest } from "../services/api";
 import "./userProfile.css";
 
 interface OrderItem {
@@ -51,42 +52,41 @@ export default function UserProfileModal({
   const [loadingOrders, setLoadingOrders] = useState(false);
 
   useEffect(() => {
-    setName(user.name);
-    setEmail(user.email);
-    setPhone(user.phone || "");
-    setZipCode(user.zipCode || "");
-    setStreet(user.street || "");
-    setNumber(user.number || "");
-    setComplement(user.complement || "");
-    setNeighborhood(user.neighborhood || "");
-    setCity(user.city || "");
-    setState(user.state || "");
-  }, [user]);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
 
-  // Buscar pedidos do usuário ao abrir aba de pedidos
-  useEffect(() => {
-    if (activeTab === "orders") {
-      fetchOrders();
-    }
-  }, [activeTab]);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
 
   const fetchOrders = async () => {
     setLoadingOrders(true);
     try {
-      const token = localStorage.getItem("af_token");
-      const res = await fetch("http://localhost:3001/api/orders", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        setOrders(data.orders || []);
+      const response = await apiRequest<{ orders: OrderItem[] }>("/orders", { auth: true });
+      if (response.ok && response.data) {
+        setOrders(response.data.orders || []);
       }
     } catch {
       // Ignorar caso esteja offline
     } finally {
       setLoadingOrders(false);
+    }
+  };
+
+  const handleCancelOrder = async (orderId: number) => {
+    try {
+      const response = await apiRequest(`/orders/${orderId}`, {
+        method: "DELETE",
+        auth: true,
+      });
+      if (response.ok) {
+        setOrders((prev) => prev.filter((item) => item.id !== orderId));
+      }
+    } catch {
+      // Ignorar falha de rede
     }
   };
 
@@ -114,15 +114,10 @@ export default function UserProfileModal({
     setSavingProfile(true);
     setProfileMessage(null);
 
-    const token = localStorage.getItem("af_token");
-
     try {
-      const res = await fetch("http://localhost:3001/api/user/profile", {
+      const response = await apiRequest<{ user: User }>("/user/profile", {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        auth: true,
         body: JSON.stringify({
           name,
           email,
@@ -137,13 +132,11 @@ export default function UserProfileModal({
         }),
       });
 
-      const data = await res.json();
-
-      if (res.ok && data.ok) {
-        onUpdateUser(data.user);
+      if (response.ok && response.data?.user) {
+        onUpdateUser(response.data.user);
         setProfileMessage({ type: "success", text: "Dados atualizados com sucesso!" });
       } else {
-        setProfileMessage({ type: "error", text: data.error || "Erro ao salvar seus dados." });
+        setProfileMessage({ type: "error", text: response.error || "Erro ao salvar seus dados." });
       }
     } catch {
       // Fallback se estiver offline
@@ -194,13 +187,13 @@ export default function UserProfileModal({
 
   return (
     <div className="profile-overlay" onClick={onClose}>
-      <div className="profile-card" onClick={(e) => e.stopPropagation()}>
+      <div className="profile-card" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(e) => e.stopPropagation()}>
         {/* Cabeçalho */}
         <div className="profile-header">
           <div className="profile-header__title">
             <div className="profile-avatar-icon">{getInitials(user.name)}</div>
             <div>
-              <h2>{user.name}</h2>
+              <h2 id="profile-title">{user.name}</h2>
               <p>{user.email}</p>
             </div>
           </div>
@@ -210,16 +203,27 @@ export default function UserProfileModal({
         </div>
 
         {/* Abas */}
-        <div className="profile-tabs">
+        <div className="profile-tabs" role="tablist" aria-label="Seções da conta">
           <button
+            id="profile-tab"
+            role="tab"
+            aria-selected={activeTab === "profile"}
+            aria-controls="profile-panel"
             className={`profile-tab-btn ${activeTab === "profile" ? "active" : ""}`}
             onClick={() => setActiveTab("profile")}
           >
             Dados & Endereço
           </button>
           <button
+            id="orders-tab"
+            role="tab"
+            aria-selected={activeTab === "orders"}
+            aria-controls="orders-panel"
             className={`profile-tab-btn ${activeTab === "orders" ? "active" : ""}`}
-            onClick={() => setActiveTab("orders")}
+            onClick={() => {
+              setActiveTab("orders");
+              void fetchOrders();
+            }}
           >
             Meus Pedidos
           </button>
@@ -228,7 +232,7 @@ export default function UserProfileModal({
         {/* Conteúdo */}
         <div className="profile-body">
           {activeTab === "profile" ? (
-            <>
+            <div id="profile-panel" role="tabpanel" aria-labelledby="profile-tab">
               <div className="profile-info-grid">
                 <div className="info-item">
                   <label>Nome Completo</label>
@@ -245,7 +249,7 @@ export default function UserProfileModal({
               </div>
 
               <h3 className="address-section-title">Editar cadastro</h3>
-              <form onSubmit={handleSaveProfile} className="address-form">
+              <form id="profile-form" onSubmit={handleSaveProfile} className="address-form">
                 <div className="address-field col-3">
                   <label htmlFor="name">Nome completo</label>
                   <input
@@ -365,20 +369,16 @@ export default function UserProfileModal({
                 </div>
 
                 <div className="address-field col-6">
-                  <button type="submit" className="profile-submit-btn" disabled={savingProfile}>
-                    {savingProfile ? "Salvando..." : "Salvar alterações"}
-                  </button>
-
                   {profileMessage && (
-                    <p style={{ marginTop: "8px", fontSize: "13px", color: profileMessage.type === "success" ? "#16a34a" : "#dc2626" }}>
+                    <p className={`profile-message profile-message--${profileMessage.type}`}>
                       {profileMessage.text}
                     </p>
                   )}
                 </div>
               </form>
-            </>
+            </div>
           ) : (
-            <div className="orders-list">
+            <div id="orders-panel" role="tabpanel" aria-labelledby="orders-tab" className="orders-list">
               {loadingOrders ? (
                 <p>Carregando histórico de pedidos...</p>
               ) : orders.length === 0 ? (
@@ -411,7 +411,19 @@ export default function UserProfileModal({
 
                     <div className="order-total-row">
                       <span>Valor Total:</span>
-                      <span className="order-total-price">{formatCurrency(item.totalAmount)}</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                        {item.status === "Pendente" && (
+                          <button
+                            type="button"
+                            className="logout-btn"
+                            style={{ padding: "4px 10px", fontSize: "12px" }}
+                            onClick={() => handleCancelOrder(item.id)}
+                          >
+                            Cancelar
+                          </button>
+                        )}
+                        <span className="order-total-price">{formatCurrency(item.totalAmount)}</span>
+                      </div>
                     </div>
                   </article>
                 ))
@@ -423,8 +435,13 @@ export default function UserProfileModal({
         {/* Rodapé com Logout */}
         <div className="logout-btn-wrapper">
           <button className="logout-btn" onClick={onLogout}>
-            Sair da Conta
+            Sair da conta
           </button>
+          {activeTab === "profile" && (
+            <button type="submit" form="profile-form" className="profile-submit-btn" disabled={savingProfile}>
+              {savingProfile ? "Salvando..." : "Salvar alterações"}
+            </button>
+          )}
         </div>
       </div>
     </div>

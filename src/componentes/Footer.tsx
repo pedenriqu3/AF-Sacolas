@@ -1,13 +1,15 @@
 export default function Footer() {
+  const currentYear = new Date().getFullYear();
+
   return (
     <footer className="footer" id="contato">
       <div>
         <h3>AF Sacolas</h3>
-        <p>Artesanato Industrial de Luxo.</p>
+        <p>Artesanato industrial de luxo.</p>
       </div>
 
       <div>
-        <p>© 2023 AF Sacolas</p>
+        <p>© {currentYear} AF Sacolas</p>
       </div>
     </footer>
   );

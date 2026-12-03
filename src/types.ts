@@ -2,6 +2,7 @@ export interface User {
   id?: number | string;
   name: string;
   email: string;
+  role?: "CUSTOMER" | "ADMIN";
   password?: string;
   phone?: string;
   zipCode?: string;

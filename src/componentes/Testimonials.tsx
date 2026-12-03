@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { User } from "../types";
+import { apiRequest } from "../services/api";
 
 const FEEDBACKS_STORAGE_KEY = "af_feedbacks";
-const API_FEEDBACKS = "http://localhost:3001/api/feedbacks";
 
 interface Feedback {
   id: number;
@@ -36,12 +36,11 @@ export default function Testimonials({ currentUser, onRequestLogin }: Testimonia
   useEffect(() => {
     const loadFeedbacks = async () => {
       try {
-        const res = await fetch(API_FEEDBACKS);
-        const data = await res.json();
+        const response = await apiRequest<{ feedbacks: Feedback[] }>("/feedbacks");
 
-        if (res.ok && data.ok) {
-          setFeedbacks(data.feedbacks || []);
-          localStorage.setItem(FEEDBACKS_STORAGE_KEY, JSON.stringify(data.feedbacks || []));
+        if (response.ok && response.data) {
+          setFeedbacks(response.data.feedbacks || []);
+          localStorage.setItem(FEEDBACKS_STORAGE_KEY, JSON.stringify(response.data.feedbacks || []));
         }
       } catch {
         setFeedbacks(readFeedbacks());
@@ -85,20 +84,14 @@ export default function Testimonials({ currentUser, onRequestLogin }: Testimonia
     };
 
     try {
-      const token = localStorage.getItem("af_token");
-      const res = await fetch(API_FEEDBACKS, {
+      const response = await apiRequest<{ feedback: Feedback }>("/feedbacks", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        auth: true,
         body: JSON.stringify({ rating: Number(rating), message: trimmedMessage }),
       });
 
-      const data = await res.json();
-
-      if (res.ok && data.ok) {
-        const nextFeedbacks = [data.feedback as Feedback, ...feedbacks];
+      if (response.ok && response.data?.feedback) {
+        const nextFeedbacks = [response.data.feedback, ...feedbacks];
         setFeedbacks(nextFeedbacks);
         localStorage.setItem(FEEDBACKS_STORAGE_KEY, JSON.stringify(nextFeedbacks));
       } else {
@@ -182,7 +175,7 @@ export default function Testimonials({ currentUser, onRequestLogin }: Testimonia
 
           <div className="testimonials-grid">
             {feedbacks.length === 0 && (
-              <article className="testimonial testimonial--premium">
+              <article className="testimonial testimonial--premium testimonial--empty">
                 <p className="testimonial-message">
                   Ainda não há feedbacks publicados. Clientes cadastrados podem enviar avaliações reais.
                 </p>

@@ -3,14 +3,20 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:./dev.db"
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
 }
 
 model User {
   id           Int        @id @default(autoincrement())
   name         String
   email        String     @unique
+  role         Role       @default(CUSTOMER)
   phone        String?
   zipCode      String?
   street       String?
@@ -31,9 +37,10 @@ model User {
 model Feedback {
   id        Int      @id @default(autoincrement())
   rating    Int
-  message   String
+  message   String   @db.Text
   createdAt DateTime @default(now())
   userId    Int
+
   user      User     @relation(fields: [userId], references: [id])
 }
 
@@ -42,8 +49,8 @@ model Order {
   userId       Int
   user         User     @relation(fields: [userId], references: [id])
   bagType      String
-  bagColors    String
-  logoColors   String
+  bagColors    String   @db.Text
+  logoColors   String   @db.Text
   handleType   String
   handleColor  String
   size         String
@@ -52,6 +59,6 @@ model Order {
   logoBack     Boolean  @default(false)
   totalAmount  Float
   status       String   @default("Pendente")
-  shippingAddr String?
+  shippingAddr String?  @db.Text
   createdAt    DateTime @default(now())
 }

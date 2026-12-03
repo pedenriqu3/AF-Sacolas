@@ -2,6 +2,7 @@ export const userSelect = {
   id: true,
   name: true,
   email: true,
+  role: true,
   phone: true,
   zipCode: true,
   street: true,

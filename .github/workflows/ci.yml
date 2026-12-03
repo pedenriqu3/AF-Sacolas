@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, redesign-visual]
+  pull_request:
+    branches: [main, master, redesign-visual]
+
+jobs:
+  frontend:
+    name: Frontend (Lint, Build & Testes)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build de produção
+        run: npm run build
+
+      - name: Testes unitários
+        run: npm test
+
+  backend:
+    name: Backend API (Prisma, Build & Testes)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Validar schema Prisma
+        run: npx prisma validate
+        env:
+          DATABASE_URL: mysql://root:root@localhost:3306/af_sacolas
+
+      - name: Gerar Prisma Client
+        run: npx prisma generate
+
+      - name: Build TypeScript
+        run: npm run build
+
+      - name: Testes da API
+        run: npm test
